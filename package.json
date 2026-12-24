@@ -1,0 +1,14 @@
+{
+  "name": "pisowifi-system",
+  "version": "1.0.0",
+  "description": "Monorepo for SANI-ZS PISOWIFI",
+  "scripts": {
+    "postinstall": "npm install --prefix backend && npm install --prefix admin-dashboard",
+    "dev": "concurrently \"npm start --prefix backend\" \"npm run dev --prefix admin-dashboard\"",
+    "start": "npm run dev",
+    "build": "npm run build --prefix admin-dashboard"
+  },
+  "dependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

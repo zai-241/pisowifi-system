@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SANI-ZS PISOWIFI - Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex items-center justify-center font-outfit p-4 relative overflow-hidden">
+    
+    <!-- Animated Background Elements -->
+    <div class="absolute top-[-10%] left-[-10%] w-96 h-96 bg-blue-600 rounded-full mix-blend-multiply filter blur-3xl opacity-50 animate-blob"></div>
+    <div class="absolute top-[20%] right-[-10%] w-96 h-96 bg-teal-400 rounded-full mix-blend-multiply filter blur-3xl opacity-50 animate-blob animation-delay-2000"></div>
+    <div class="absolute bottom-[-20%] left-[20%] w-96 h-96 bg-emerald-500 rounded-full mix-blend-multiply filter blur-3xl opacity-50 animate-blob animation-delay-4000"></div>
+
+    <div class="w-full max-w-md relative z-10">
+        <!-- Glassmorphism Card -->
+        <div class="backdrop-blur-xl bg-white/10 rounded-3xl p-8 border border-white/20 shadow-[0_8px_32px_0_rgba(31,38,135,0.37)]">
+            
+            <div class="text-center mb-8">
+                <!-- Placeholder Logo -->
+                <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-blue-400 to-emerald-400 mb-4 shadow-lg shadow-emerald-500/30">
+                    <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"></path>
+                    </svg>
+                </div>
+                <h1 class="text-3xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-emerald-400 tracking-tight">SANI-ZS</h1>
+                <p class="text-emerald-300 font-semibold uppercase tracking-widest text-sm mt-1">Piso WiFi Hotspot</p>
+            </div>
+
+            <div class="space-y-6">
+                
+                <!-- Status Dashboard -->
+                <div class="bg-gray-900/60 rounded-2xl p-6 border border-gray-700/50 relative overflow-hidden group">
+                    <div class="absolute inset-0 bg-gradient-to-r from-blue-500/10 to-teal-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                    <div class="text-center">
+                        <p class="text-gray-400 text-sm font-medium mb-1">Time Remaining</p>
+                        <div id="timeDisplay" class="text-5xl font-bold font-mono tracking-wider text-white">
+                            00:00:00
+                        </div>
+                        <div class="mt-3 flex items-center justify-center gap-2">
+                            <span class="relative flex h-3 w-3">
+                              <span id="statusPing" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                              <span id="statusDot" class="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+                            </span>
+                            <span id="statusText" class="text-sm font-medium text-gray-300">Disconnected</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="grid grid-cols-2 gap-4">
+                    <button id="btnInsertCoin" class="relative overflow-hidden group bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-bold py-4 px-4 rounded-2xl transition-all duration-300 transform hover:scale-[1.02] active:scale-95 shadow-lg shadow-blue-500/25">
+                        <span class="relative z-10 flex flex-col items-center">
+                            <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            Insert Coin
+                        </span>
+                    </button>
+                    
+                    <button id="btnPauseTime" class="relative overflow-hidden group bg-gradient-to-r from-teal-600 to-emerald-500 hover:from-teal-500 hover:to-emerald-400 text-white font-bold py-4 px-4 rounded-2xl transition-all duration-300 transform hover:scale-[1.02] active:scale-95 shadow-lg shadow-teal-500/25 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <span class="relative z-10 flex flex-col items-center">
+                            <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            Pause Time
+                        </span>
+                    </button>
+                </div>
+
+                <!-- Simulate ESP32 Tooling (For Dev purposes only) -->
+                <div id="simulatorContainer" class="mt-6 pt-4 border-t border-white/10 hidden">
+                   <p class="text-xs text-gray-400 mb-2 font-mono">Dev Simulator: Drop Coin (ESP32 trigger)</p>
+                   <div class="flex gap-2">
+                       <button onclick="simulateCoin(1)" class="bg-gray-800 hover:bg-gray-700 px-3 py-1 rounded text-xs">₱1</button>
+                       <button onclick="simulateCoin(5)" class="bg-gray-800 hover:bg-gray-700 px-3 py-1 rounded text-xs">₱5</button>
+                       <button onclick="simulateCoin(10)" class="bg-gray-800 hover:bg-gray-700 px-3 py-1 rounded text-xs">₱10</button>
+                   </div>
+                </div>
+
+                <!-- Info Box -->
+                <div class="bg-black/30 rounded-xl p-4 text-sm text-gray-300 flex justify-between items-center border border-white/5 font-mono">
+                    <div>
+                        <span class="block text-gray-500 text-xs">Device MAC</span>
+                        <span id="macAddressDisplay">Loading...</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="block text-gray-500 text-xs">Rate</span>
+                        <span class="text-emerald-400">₱1 = 5 Mins</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        
+        <p class="text-center text-gray-500/80 text-xs mt-6">
+            Powered by Antigravity OS &bull; OpenWrt Integ.
+        </p>
+    </div>
+
+    <!-- Instructions Overlay -->
+    <div id="insertOverlay" class="fixed inset-0 bg-gray-900/90 backdrop-blur-sm z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="bg-gray-800 p-8 rounded-2xl border border-blue-500/30 text-center max-w-sm mx-4 transform scale-95 transition-transform duration-300" id="insertModal">
+            <div class="w-20 h-20 bg-blue-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
+                <svg class="w-10 h-10 text-blue-400 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
+            </div>
+            <h2 class="text-2xl font-bold text-white mb-2">Drop Coins Now</h2>
+            <p class="text-gray-400 text-sm mb-6">The machine is glowing. Insert coins one by one. Time will update automatically.</p>
+            <button id="btnDoneInsert" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-3 rounded-lg transition-colors">Done</button>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
