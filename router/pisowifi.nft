@@ -1,0 +1,31 @@
+# Installed on the router by setup.sh. Only devices in "paid" or "free" reach the internet.
+table inet pisowifi
+delete table inet pisowifi
+
+table inet pisowifi {
+	# Paying customers. The server fills this, and each entry removes itself when time runs out.
+	set paid { type ether_addr; flags timeout; }
+	# Your own devices, which never pay
+	set free { type ether_addr; }
+
+	# Each device's recent traffic, for the speed limit
+	set up { type ether_addr; size 1024; flags dynamic,timeout; timeout 5m; }
+	set down { type ipv4_addr; size 1024; flags dynamic,timeout; timeout 5m; }
+	set down6 { type ipv6_addr; size 1024; flags dynamic,timeout; timeout 5m; }
+
+	chain speed { }
+
+	chain gate {
+		type filter hook forward priority filter - 5; policy accept;
+		iifname "@LAN@" ether saddr @free accept
+		iifname "@LAN@" ether saddr != @paid drop
+		jump speed
+	}
+
+	# Shows the customer page when an unpaid phone opens any http:// site
+	chain welcome {
+		type nat hook prerouting priority dstnat - 5; policy accept;
+		iifname "@LAN@" ether saddr @free accept
+		iifname "@LAN@" ether saddr != @paid fib daddr type != local tcp dport 80 redirect to :8088
+	}
+}

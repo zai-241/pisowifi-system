@@ -4,11 +4,14 @@
   "description": "Monorepo for SANI-ZS PISOWIFI",
   "scripts": {
     "postinstall": "npm install --prefix backend && npm install --prefix admin-dashboard",
+    "build": "npm run build --prefix admin-dashboard",
+    "prestart": "npm run build",
+    "start": "npm start --prefix backend",
     "dev": "concurrently \"npm start --prefix backend\" \"npm run dev --prefix admin-dashboard\"",
-    "start": "npm run dev",
-    "build": "npm run build --prefix admin-dashboard"
+    "test": "npm test --prefix backend"
   },
   "dependencies": {
     "concurrently": "^8.2.2"
-  }
+  },
+  "private": true
 }
