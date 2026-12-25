@@ -9,6 +9,8 @@
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white)
 ![OpenWrt](https://img.shields.io/badge/OpenWrt-router-00B5E2?logo=openwrt&logoColor=white)
 
+<img src="docs/screenshots/owner.png" alt="The owner's page, with sales, devices and settings" width="820">
+
 </div>
 
 A coin-operated Wi-Fi hotspot. An ESP32 counts coins, a small server turns pesos into minutes, and the router lets the customer through until the time runs out.
@@ -31,6 +33,15 @@ sequenceDiagram
 ```
 
 The default rate is **₱1 = 5 minutes**. Customers can pause their time and resume it later.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/insert-coin.png" alt="Waiting for the customer's coins"></td>
+    <td width="50%"><img src="docs/screenshots/customer.png" alt="The customer's time left, with buttons to add or pause time"></td>
+  </tr>
+</table>
+
+*The pictures come from the demo, with made-up sales and devices.*
 
 ## 🧩 What's inside
 
