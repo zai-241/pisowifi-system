@@ -17,18 +17,17 @@ A coin-operated Wi-Fi hotspot. An ESP32 counts coins, a small server turns pesos
 
 ```mermaid
 sequenceDiagram
-    participant C as 🪙 Coin slot
-    participant E as ESP32
+    participant C as 📱 Customer
+    participant E as 🪙 Coin slot (ESP32)
     participant B as Backend
     participant R as OpenWrt router
-    C->>E: one pulse per peso
-    E->>B: POST /api/coin
+    C->>B: press Insert Coin
+    B->>B: reserve the slot for this phone
+    C->>E: drop a coin
+    E->>B: signed message: 5 pesos
     B->>B: pesos × 5 = minutes
-    B->>R: allow this device
-    loop every minute
-        B->>B: take 1 minute off
-    end
-    B->>R: time's up, block it again
+    B->>R: let this phone in for 25 minutes
+    R->>R: time's up, block it again
 ```
 
 The default rate is **₱1 = 5 minutes**. Customers can pause their time and resume it later.
@@ -37,37 +36,55 @@ The default rate is **₱1 = 5 minutes**. Customers can pause their time and res
 
 | Folder | What it does |
 |---|---|
-| `esp32-coin-slot/` | Counts coin pulses on GPIO 4 and reports them |
-| `backend/` | Express API, SQLite database, countdown timer, router control over SSH |
 | `captive-portal/` | The page customers see: time left, insert coin, pause and resume |
-| `admin-dashboard/` | Package setup only. The dashboard isn't built yet |
+| `admin-dashboard/` | The owner's page: sales, devices, rates and speed limits |
+| `backend/` | Express API and SQLite database |
+| `router/` | Rules for the OpenWrt router: who gets through, for how long, how fast |
+| `esp32-coin-slot/` | Counts coin pulses on GPIO 4 and reports them |
 
 ## 🚀 Try it without any hardware
 
+You need Node.js 22.13 or newer.
+
 ```bash
-npm install --prefix backend
-npm start --prefix backend
+npm install
+npm start
 ```
 
-Open <http://localhost:4000>. With no `?mac=` in the address, the portal shows its built-in simulator tools.
+Open <http://localhost:4000> for the customer page, which has pretend coins to drop. The owner's page is at <http://localhost:4000/admin>, and its password is printed when the server starts.
 
-For real hardware, set your Wi-Fi name, password and server address in `esp32-coin-slot/firmware.ino`, set the router login in `backend/routerApi.js`, then flash with `flash.bat` or the Arduino IDE.
+## 🔧 Set up the real thing
 
-## 📡 API
+You need a computer that stays on, an OpenWrt router (22.03 or newer) and an ESP32 with a coin slot. Give the computer a fixed address, and connect it to the same network as the customers. That's how it recognizes their phones.
 
-| Method | Path | Purpose |
-|---|---|---|
-| POST | `/api/coin` | Add time for a device |
-| GET | `/api/status/:mac` | Time left and status |
-| POST | `/api/pause`, `/api/resume` | Stop or restart the clock |
-| GET | `/api/admin/stats` | Total earnings and active users |
+1. **Server.** Copy `backend/.env.example` to `backend/.env` and fill it in, then run `npm start`.
+2. **Router.** Copy the `router/` folder to the router. Then run this there, with your server's address and the devices that should always be online for free:
 
-## 🚧 Before using this for real
+   ```bash
+   sh setup.sh http://192.168.1.10:4000 AA:BB:CC:DD:EE:FF
+   ```
 
-This is a prototype.
+   Include your own computer, or you'll lose internet too.
+3. **Coin slot.** Copy `esp32-coin-slot/config.example.h` to `config.h`, fill it in, and flash with `flash.bat` or the Arduino IDE.
+4. **Test it.** Drop real coins and check that the pesos on the owner's page match, before you open for business.
 
-- The API has no login, so anyone on the network could add free time.
-- Device addresses go into router commands unchecked. They must be validated first.
-- The ESP32 credits one fixed test device, not the customer who dropped the coin.
-- Speed limits are a placeholder and don't do anything yet.
-- Real passwords belong in environment variables, not in the source files.
+## 🛡️ How it stays fair
+
+- Coins go only to the phone that pressed **Insert Coin**. Forgot to press it? The coins wait two minutes.
+- The coin slot signs its messages, so nobody on the Wi-Fi can fake a coin. A message sent twice counts once.
+- The router ends each customer's time by itself, even if the server is off.
+- The server looks up each phone's address on the network, so a link can't pretend to be someone else.
+
+## 🧪 Tests
+
+```bash
+npm test
+```
+
+Pull requests also compile the ESP32 firmware and try the router rules with pretend computers (`router/test.sh`).
+
+## 📝 Good to know
+
+- Someone skilled can copy a paying phone's address. Every PisoWiFi that recognizes phones this way has that limit.
+- Many phones use a new private address when they forget and rejoin the Wi-Fi. Their old time stays with the old address, and you can move it with **Change time**.
+- Coins still waiting to be sent are lost if the ESP32 loses power.

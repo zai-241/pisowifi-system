@@ -7,3 +7,6 @@ dist/
 *.db-journal
 *.log
 .pio/
+*.db-wal
+*.db-shm
+esp32-coin-slot/config.h

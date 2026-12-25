@@ -1,0 +1,35 @@
+name: Test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm test
+      - run: npm run build
+      - name: Router rules
+        run: |
+          sudo apt-get install -y -qq nftables iproute2 iputils-ping curl > /dev/null
+          sudo env "PATH=$PATH" bash router/test.sh
+          sh -n router/setup.sh
+  firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - run: |
+          cp esp32-coin-slot/config.example.h esp32-coin-slot/config.h
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+          arduino-cli compile --fqbn esp32:esp32:esp32 esp32-coin-slot

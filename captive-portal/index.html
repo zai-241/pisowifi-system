@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SANI-ZS PISOWIFI - Portal</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- Built by "npm run build". Customers have no internet yet, so nothing here may load from another site. -->
+    <link rel="stylesheet" href="tailwind.css">
     <link rel="stylesheet" href="style.css">
 </head>
-<body class="bg-gray-900 text-white min-h-screen flex items-center justify-center font-outfit p-4 relative overflow-hidden">
+<body class="bg-gray-900 text-white min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
     
     <!-- Animated Background Elements -->
     <div class="absolute top-[-10%] left-[-10%] w-96 h-96 bg-blue-600 rounded-full mix-blend-multiply filter blur-3xl opacity-50 animate-blob"></div>
@@ -69,11 +69,11 @@
 
                 <!-- Simulate ESP32 Tooling (For Dev purposes only) -->
                 <div id="simulatorContainer" class="mt-6 pt-4 border-t border-white/10 hidden">
-                   <p class="text-xs text-gray-400 mb-2 font-mono">Dev Simulator: Drop Coin (ESP32 trigger)</p>
+                   <p class="text-xs text-gray-400 mb-2 font-mono">Demo: drop a coin</p>
                    <div class="flex gap-2">
-                       <button onclick="simulateCoin(1)" class="bg-gray-800 hover:bg-gray-700 px-3 py-1 rounded text-xs">₱1</button>
-                       <button onclick="simulateCoin(5)" class="bg-gray-800 hover:bg-gray-700 px-3 py-1 rounded text-xs">₱5</button>
-                       <button onclick="simulateCoin(10)" class="bg-gray-800 hover:bg-gray-700 px-3 py-1 rounded text-xs">₱10</button>
+                       <button data-coin="1" class="bg-gray-800 hover:bg-gray-700 px-3 py-1 rounded text-xs">₱1</button>
+                       <button data-coin="5" class="bg-gray-800 hover:bg-gray-700 px-3 py-1 rounded text-xs">₱5</button>
+                       <button data-coin="10" class="bg-gray-800 hover:bg-gray-700 px-3 py-1 rounded text-xs">₱10</button>
                    </div>
                 </div>
 
@@ -85,10 +85,11 @@
                     </div>
                     <div class="text-right">
                         <span class="block text-gray-500 text-xs">Rate</span>
-                        <span class="text-emerald-400">₱1 = 5 Mins</span>
+                        <span id="rate" class="text-emerald-400"></span>
                     </div>
                 </div>
 
+                <p id="message" class="text-center text-sm text-yellow-300" role="status"></p>
             </div>
         </div>
         
@@ -104,7 +105,8 @@
                 <svg class="w-10 h-10 text-blue-400 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
             </div>
             <h2 class="text-2xl font-bold text-white mb-2">Drop Coins Now</h2>
-            <p class="text-gray-400 text-sm mb-6">The machine is glowing. Insert coins one by one. Time will update automatically.</p>
+            <p class="text-gray-400 text-sm mb-6">The machine is glowing. Insert coins one by one. Your time updates by itself.</p>
+            <p id="insertStatus" class="text-emerald-300 font-semibold mb-6" aria-live="polite"></p>
             <button id="btnDoneInsert" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-3 rounded-lg transition-colors">Done</button>
         </div>
     </div>

@@ -1,148 +1,86 @@
-const API_URL = 'http://localhost:4000/api';
-let userMacAddress = "00:00:00:00:00:00"; // Mock default
-let pollingInterval;
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const query = params.has('mac') ? `?mac=${encodeURIComponent(params.get('mac'))}` : ''; // Only used by the demo
 
-const DOM = {
-    timeDisplay: document.getElementById('timeDisplay'),
-    statusPing: document.getElementById('statusPing'),
-    statusDot: document.getElementById('statusDot'),
-    statusText: document.getElementById('statusText'),
-    btnInsertCoin: document.getElementById('btnInsertCoin'),
-    btnPauseTime: document.getElementById('btnPauseTime'),
-    macAddressDisplay: document.getElementById('macAddressDisplay'),
-    insertOverlay: document.getElementById('insertOverlay'),
-    btnDoneInsert: document.getElementById('btnDoneInsert'),
-    simulatorContainer: document.getElementById('simulatorContainer')
+let seconds = 0;
+let status = 'disconnected';
+let inserting = false;
+
+const COLORS = {
+    connected: ['bg-emerald-400', 'bg-emerald-500'],
+    paused: ['bg-yellow-400', 'bg-yellow-500'],
+    disconnected: ['bg-red-400', 'bg-red-500'],
 };
+const LABELS = { connected: 'Connected', paused: 'Paused', disconnected: 'Disconnected' };
+const icon = (path) => `<svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${path}"></path></svg>`;
+const PAUSE = icon('M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z') + 'Pause Time';
+const RESUME = icon('M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z M21 12a9 9 0 11-18 0 9 9 0 0118 0z') + 'Resume Time';
 
-// Extracted from captive portal URL parameters typically appended by the router (e.g. ?mac=AA:BB:CC:DD:EE)
-function extractMacAddress() {
-    const urlParams = new URLSearchParams(window.location.search);
-    const mac = urlParams.get('mac');
-    if (mac) {
-        userMacAddress = mac;
-    } else {
-        // Fallback or dev testing string
-        userMacAddress = "AA:BB:CC:DD:EE:01";
-        DOM.simulatorContainer.classList.remove('hidden'); // Show dev tools if no real MAC is present
-    }
-    DOM.macAddressDisplay.textContent = userMacAddress;
+async function api(path = '', body) {
+    const res = await fetch(`/api/me${path}${query}`, body && {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    return data;
 }
 
-// Fetch session standing
-async function fetchStatus() {
+async function run(path, body) {
     try {
-        const response = await fetch(`${API_URL}/status/${userMacAddress}`);
-        const data = await response.json();
-        
-        if (data && data.success) {
-            updateUI(data.time_balance_minutes, data.status);
-        } else {
-            updateUI(0, 'disconnected');
-        }
-    } catch (e) {
-        console.error("API unreachable", e);
-        updateUI(0, 'error');
+        show(await api(path, body));
+        $('message').textContent = '';
+        return true;
+    } catch (error) {
+        $('message').textContent = error instanceof TypeError ? "Can't reach the machine. Check that you're still on this Wi-Fi." : error.message;
+        return false;
     }
 }
 
-// Update the glowing UI based on states
-function updateUI(minutes, status) {
-    DOM.timeDisplay.textContent = formatTime(minutes);
-    DOM.statusText.textContent = status.charAt(0).toUpperCase() + status.slice(1);
-    
-    if (status === 'connected') {
-        DOM.statusPing.classList.replace('bg-red-400', 'bg-emerald-400');
-        DOM.statusDot.classList.replace('bg-red-500', 'bg-emerald-500');
-        DOM.statusPing.classList.replace('bg-yellow-400', 'bg-emerald-400');
-        DOM.statusDot.classList.replace('bg-yellow-500', 'bg-emerald-500');
-        
-        DOM.btnPauseTime.disabled = false;
-        DOM.btnPauseTime.innerHTML = `<span class="relative z-10 flex flex-col items-center"><svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>Pause Time</span>`;
-        DOM.btnPauseTime.onclick = pauseTime;
-    } else if (status === 'paused') {
-        DOM.statusPing.classList.replace('bg-emerald-400', 'bg-yellow-400');
-        DOM.statusDot.classList.replace('bg-emerald-500', 'bg-yellow-500');
-        
-        DOM.btnPauseTime.disabled = false;
-        DOM.btnPauseTime.innerHTML = `<span class="relative z-10 flex flex-col items-center"><svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>Resume Time</span>`;
-        DOM.btnPauseTime.onclick = resumeTime;
-    } else {
-        // Disconnected or Error
-        DOM.statusPing.classList.replace('bg-emerald-400', 'bg-red-400');
-        DOM.statusDot.classList.replace('bg-emerald-500', 'bg-red-500');
-        DOM.statusPing.classList.replace('bg-yellow-400', 'bg-red-400');
-        DOM.statusDot.classList.replace('bg-yellow-500', 'bg-red-500');
-        DOM.btnPauseTime.disabled = true;
+function show(me) {
+    seconds = me.seconds;
+    status = me.status;
+    $('macAddressDisplay').textContent = me.mac;
+    $('rate').textContent = `₱1 = ${me.rate} min${me.rate === 1 ? '' : 's'}`;
+    $('simulatorContainer').classList.toggle('hidden', !me.demo);
+    $('statusText').textContent = LABELS[status];
+    for (const [name, [ping, dot]] of Object.entries(COLORS)) {
+        $('statusPing').classList.toggle(ping, name === status);
+        $('statusDot').classList.toggle(dot, name === status);
     }
+    $('btnPauseTime').disabled = status === 'disconnected';
+    $('btnPauseTime').firstElementChild.innerHTML = status === 'paused' ? RESUME : PAUSE;
+
+    if (inserting && me.slot.state !== 'yours') closeInsert();
+    if (inserting) $('insertStatus').textContent = me.slot.pesos ? `₱${me.slot.pesos} received` : `Waiting for coins… ${me.slot.seconds}s`;
+    showTime();
 }
 
-async function pauseTime() {
-    try {
-        await fetch(`${API_URL}/pause`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ mac_address: userMacAddress })
-        });
-        fetchStatus();
-    } catch (e) {
-        console.error('Failed to pause', e);
-    }
+function showTime() {
+    const parts = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
+    $('timeDisplay').textContent = parts.map((n) => String(n).padStart(2, '0')).join(':');
 }
 
-async function resumeTime() {
-    try {
-        await fetch(`${API_URL}/resume`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ mac_address: userMacAddress })
-        });
-        fetchStatus();
-    } catch (e) {
-        console.error('Failed to resume', e);
-    }
+function closeInsert() {
+    inserting = false;
+    $('insertOverlay').classList.remove('active');
 }
 
-function formatTime(minutes) {
-    if (!minutes || minutes <= 0) return "00:00:00";
-    const h = Math.floor(minutes / 60);
-    const m = minutes % 60;
-    const s = 0; // Backend handles minutes mostly
-    return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-}
-
-// -----------------------------------------------------------------
-// UI Interactions and Simulator
-// -----------------------------------------------------------------
-
-DOM.btnInsertCoin.addEventListener('click', () => {
-    DOM.insertOverlay.classList.add('active');
+$('btnInsertCoin').addEventListener('click', async () => {
+    inserting = true;
+    if (await run('/insert', {})) $('insertOverlay').classList.add('active');
+    else inserting = false;
 });
+$('btnDoneInsert').addEventListener('click', () => { closeInsert(); run('/insert/done', {}); });
+$('btnPauseTime').addEventListener('click', () => run(status === 'paused' ? '/resume' : '/pause', {}));
+document.querySelectorAll('[data-coin]').forEach((b) => b.addEventListener('click', () => run('/demo-coin', { coins: Number(b.dataset.coin) })));
 
-DOM.btnDoneInsert.addEventListener('click', () => {
-    DOM.insertOverlay.classList.remove('active');
-    fetchStatus(); // Immediately poll after inserting
-});
-
-// DEV: Simulate ESP32 HTTP trigger from hardware coin slot
-async function simulateCoin(amount) {
-    try {
-        const res = await fetch(`${API_URL}/coin`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ mac_address: userMacAddress, coins: amount })
-        });
-        const data = await res.json();
-        if (data.success) {
-            console.log(`Inserted ₱${amount}`);
-            fetchStatus();
-        }
-    } catch (e) {
-        console.error('Error simulating coin insertion');
-    }
-}
-
-// Init
-extractMacAddress();
-fetchStatus();
-pollingInterval = setInterval(fetchStatus, 30000); // Poll every 30s
+run();
+setInterval(() => {
+    if (status !== 'connected' || seconds <= 0) return;
+    seconds--;
+    showTime();
+    if (seconds === 0) run();
+}, 1000);
+setInterval(() => { if (inserting) run(); }, 1500);
+setInterval(() => { if (!inserting && !document.hidden) run(); }, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) run(); });

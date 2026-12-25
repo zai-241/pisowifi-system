@@ -5,7 +5,7 @@ echo          SANI-ZS PISOWIFI - ESP32 Flasher Tool
 echo =======================================================
 echo.
 echo This tool requires arduino-cli to be installed.
-echo If not installed, you can flash 'firmware.ino' 
+echo If not installed, you can flash 'esp32-coin-slot.ino' 
 echo manually using the standard Arduino IDE.
 echo.
 
@@ -19,8 +19,14 @@ if %ERRORLEVEL% neq 0 (
     exit /b
 )
 
+if not exist "%~dp0config.h" (
+    echo [ERROR] Copy config.example.h to config.h and fill it in first.
+    pause
+    exit /b
+)
+
 echo [1/2] Compiling the firmware for ESP32...
-arduino-cli compile --fqbn esp32:esp32:esp32 firmware.ino
+arduino-cli compile --fqbn esp32:esp32:esp32 "%~dp0."
 if %ERRORLEVEL% neq 0 (
     echo [ERROR] Compilation failed. Please check your code.
     pause
@@ -35,7 +41,7 @@ set /p com_port="Enter your ESP32 COM port (e.g., COM3, COM4): "
 
 echo.
 echo [2/2] Uploading firmware to %com_port%...
-arduino-cli upload -p %com_port% --fqbn esp32:esp32:esp32 firmware.ino
+arduino-cli upload -p %com_port% --fqbn esp32:esp32:esp32 "%~dp0."
 if %ERRORLEVEL% neq 0 (
     echo [ERROR] Upload failed. Make sure the ESP32 is plugged into %com_port% and the BOOT button is held if necessary.
     pause

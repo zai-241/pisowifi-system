@@ -1,52 +1,46 @@
-const sqlite3 = require('sqlite3').verbose();
-const path = require('path');
+const { DatabaseSync } = require('node:sqlite');
 
-const dbPath = path.resolve(__dirname, 'pisowifi.db');
-const db = new sqlite3.Database(dbPath, (err) => {
-    if (err) {
-        console.error('Error connecting to database:', err.message);
-    } else {
-        console.log('Connected to the SQLite database.');
-        initDb();
-    }
-});
-
-function initDb() {
-    db.serialize(() => {
-        // Users Table
-        db.run(`CREATE TABLE IF NOT EXISTS users (
+function openDb(file) {
+    const db = new DatabaseSync(file);
+    db.exec(`
+        PRAGMA journal_mode = WAL;
+        CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             mac_address TEXT UNIQUE NOT NULL,
-            ip_address TEXT,
-            time_balance_minutes INTEGER DEFAULT 0,
-            status TEXT DEFAULT 'disconnected',
-            bandwidth_profile TEXT DEFAULT '1M/1M',
             last_active DATETIME DEFAULT CURRENT_TIMESTAMP
-        )`);
-
-        // Transactions Table
-        db.run(`CREATE TABLE IF NOT EXISTS transactions (
+        );
+        CREATE TABLE IF NOT EXISTS transactions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             mac_address TEXT,
             peso_amount INTEGER,
             minutes_credited INTEGER,
             timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
-        )`);
-
-        // Settings Table
-        db.run(`CREATE TABLE IF NOT EXISTS settings (
+        );
+        CREATE TABLE IF NOT EXISTS settings (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            rate_per_peso INTEGER DEFAULT 5,
-            global_bandwidth_limit TEXT DEFAULT '2M/2M'
-        )`);
+            rate_per_peso INTEGER DEFAULT 5
+        );
+    `);
 
-        // Seed default setting if not exists
-        db.get("SELECT COUNT(*) AS count FROM settings", (err, row) => {
-            if (row && row.count === 0) {
-                db.run(`INSERT INTO settings (rate_per_peso, global_bandwidth_limit) VALUES (5, '2M/2M')`);
-            }
-        });
-    });
+    const columns = (table) => db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+    const add = (table, name, type) => {
+        if (columns(table).includes(name)) return false;
+        db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${type}`);
+        return true;
+    };
+
+    // Time is running when expires_at is set, and waiting in seconds_left when paused.
+    add('users', 'expires_at', 'INTEGER');
+    if (add('users', 'seconds_left', 'INTEGER NOT NULL DEFAULT 0') && columns('users').includes('time_balance_minutes')) {
+        // Keep the time people had in the older version, paused until they resume it
+        db.exec(`UPDATE users SET seconds_left = time_balance_minutes * 60, mac_address = UPPER(mac_address)`);
+    }
+    add('transactions', 'event_id', 'TEXT');
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS one_credit_per_coin ON transactions (event_id)');
+    add('settings', 'down_kbps', 'INTEGER NOT NULL DEFAULT 2000');
+    add('settings', 'up_kbps', 'INTEGER NOT NULL DEFAULT 2000');
+    if (!db.prepare('SELECT 1 FROM settings').get()) db.exec('INSERT INTO settings (rate_per_peso) VALUES (5)');
+    return db;
 }
 
-module.exports = db;
+module.exports = openDb;
